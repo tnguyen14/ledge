@@ -30,9 +30,9 @@ const transactions = createSlice({
       delete state[action.payload];
     },
     removeTransactionFailure: () => {},
-    // a chunk of older history loaded in the background
-    historyChunkLoaded: (state, action) => {
-      action.payload.transactions.forEach((transaction) => {
+    // a year of older history loaded in the background
+    historyYearLoaded: (state, action) => {
+      action.payload.forEach((transaction) => {
         if (!state[transaction.id]) {
           state[transaction.id] = transaction;
         }
@@ -61,6 +61,6 @@ export const {
   removingTransaction,
   removeTransactionSuccess,
   removeTransactionFailure,
-  historyChunkLoaded
+  historyYearLoaded
 } = transactions.actions;
 export default transactions.reducer;

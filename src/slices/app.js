@@ -4,8 +4,7 @@ import { DateTime } from 'https://esm.sh/luxon@3';
 import {
   loadTransactions,
   removingTransaction,
-  removeTransactionSuccess,
-  historyChunkLoaded
+  removeTransactionSuccess
 } from './transactions.js';
 
 import {
@@ -31,18 +30,6 @@ const initialState = {
   isRecurringOpen: false,
   error: null,
   searchParams: {},
-  history: {
-    // idle | loading | done | error
-    status: 'idle',
-    // ISO date of the oldest point loaded so far
-    loadedFrom: null,
-    count: 0,
-    bytes: 0,
-    ms: 0,
-    startedAt: null,
-    finishedAt: null,
-    error: null
-  },
   savingUserSettings: false,
   userSettingsError: null // @TODO this is not being used
 };
@@ -91,20 +78,7 @@ const app = createSlice({
     setAppError: (state, action) => {
       state.error = action.payload;
     },
-    editTransaction: () => {},
-    historyLoadStarted: (state, action) => {
-      state.history.status = 'loading';
-      state.history.loadedFrom = action.payload.loadedFrom;
-      state.history.startedAt = action.payload.startedAt;
-    },
-    historyLoadFinished: (state, action) => {
-      state.history.status = 'done';
-      state.history.finishedAt = action.payload.finishedAt;
-    },
-    historyLoadFailed: (state, action) => {
-      state.history.status = 'error';
-      state.history.error = action.payload;
-    }
+    editTransaction: () => {}
   },
   extraReducers: (builder) => {
     builder
@@ -121,13 +95,6 @@ const app = createSlice({
             )} to ${action.payload.end.toLocaleString(DateTime.DATETIME_FULL)}`,
             autohide: 3000
           });
-      })
-      .addCase(historyChunkLoaded, (state, action) => {
-        const { from, count, bytes, ms } = action.payload;
-        state.history.loadedFrom = from;
-        state.history.count += count;
-        state.history.bytes += bytes;
-        state.history.ms += ms;
       })
       .addCase(removingTransaction, (state) => {
         state.waitingTransactionRemoval = true;
@@ -166,10 +133,7 @@ export const {
   setUserSettingsOpen,
   setRecurringOpen,
   setAppError,
-  editTransaction,
-  historyLoadStarted,
-  historyLoadFinished,
-  historyLoadFailed
+  editTransaction
 } = app.actions;
 
 export default app.reducer;

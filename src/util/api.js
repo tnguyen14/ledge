@@ -100,7 +100,7 @@ function transformTransaction(transaction) {
     ...transaction
   };
 }
-async function getRawTransactions(startDate, endDate) {
+export async function getTransactions(startDate, endDate) {
   const {
     app: { listName }
   } = store.getState();
@@ -125,32 +125,11 @@ async function getRawTransactions(startDate, endDate) {
       }
     ]
   });
-  return await getJson(`${LEDGE_URL}/${listName}/items?${query}`);
-}
-
-export async function getTransactions(startDate, endDate) {
-  const transactions = await getRawTransactions(startDate, endDate);
+  const transactions = await getJson(`${LEDGE_URL}/${listName}/items?${query}`);
   console.log(
-    `Received ${transactions.length} transactions for ${startDate
-      .toUTC()
-      .toISO()} to ${endDate.toUTC().toISO()}`
+    `Received ${transactions.length} transactions for ${start} to ${end}`
   );
   return transactions.map(transformTransaction);
-}
-
-// fetch transactions in a date range, along with size and timing metrics
-// used to measure what it takes to load the full history
-export async function getTransactionsWithMetrics(startDate, endDate) {
-  const started = performance.now();
-  const raw = await getRawTransactions(startDate, endDate);
-  const ms = Math.round(performance.now() - started);
-  return {
-    transactions: raw.map(transformTransaction),
-    count: raw.length,
-    // size of the JSON payload (uncompressed)
-    bytes: new Blob([JSON.stringify(raw)]).size,
-    ms
-  };
 }
 
 export async function getTransactionsWithMerchantName(merchant) {

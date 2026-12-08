@@ -18,12 +18,6 @@
   }
 }
 
-.history-status {
-  font-size: 0.8rem;
-  color: var(--bs-secondary-color, #6c757d);
-  text-align: center;
-}
-
 .transactions-loading {
   margin: 0 auto;
   width: 2rem;
