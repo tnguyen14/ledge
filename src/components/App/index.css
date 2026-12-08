@@ -60,6 +60,6 @@
 
 .loaded-transactions {
   font-size: 0.8rem;
-  color: #6c757d;
+  color: var(--color-grey);
   text-align: center;
 }

@@ -31,8 +31,8 @@ export const loadOlderTransactions = createAsyncThunk(
   async ({ end }, { dispatch, getState }) => {
     // number of years in a row that had no transactions.
     // when it reaches 2, assume we've gone past the first transaction
-    let consecutiveEmptyYears = 0;
-    while (consecutiveEmptyYears < 2) {
+    let yearsWithNoTransactions = 0;
+    while (yearsWithNoTransactions < 2) {
       if (!getState().app.isSearch) {
         await waitForIdle();
       }
@@ -40,9 +40,9 @@ export const loadOlderTransactions = createAsyncThunk(
       const { transactions } = await dispatch(
         loadTransactions({ start, end, background: true })
       ).unwrap();
-      consecutiveEmptyYears = transactions.length
+      yearsWithNoTransactions = transactions.length
         ? 0
-        : consecutiveEmptyYears + 1;
+        : yearsWithNoTransactions + 1;
       end = start;
     }
   }
