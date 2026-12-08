@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-// temporary: show how much history is loaded, to gauge its size
-function HistoryStatus({ seconds }) {
+// temporary: show how many transactions are loaded, to gauge their size
+function LoadedTransactions({ seconds }) {
   const transactions = useSelector((state) => state.transactions);
   const { count, oldest, kb } = useMemo(() => {
     const all = Object.values(transactions);
@@ -16,11 +16,11 @@ function HistoryStatus({ seconds }) {
     };
   }, [transactions]);
   return (
-    <div className="history-status">
-      History: {count} transactions back to {oldest.slice(0, 10)}, {kb} KB,{' '}
+    <div className="loaded-transactions">
+      Loaded {count} transactions back to {oldest.slice(0, 10)}, {kb} KB,{' '}
       {seconds === undefined ? 'loading...' : `loaded in ${seconds}s`}
     </div>
   );
 }
 
-export default HistoryStatus;
+export default LoadedTransactions;

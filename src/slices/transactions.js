@@ -23,11 +23,11 @@ function waitForIdle() {
   });
 }
 
-// load older history in the background, one year at a time going back
+// load older transactions in the background, one year at a time going back
 // from `end`, waiting for the browser to be idle before each year
 // (unless searching). Stop after 2 years in a row with no transactions.
-export const loadHistory = createAsyncThunk(
-  'transactions/loadHistory',
+export const loadOlderTransactions = createAsyncThunk(
+  'transactions/loadOlderTransactions',
   async ({ end }, { dispatch, getState }) => {
     let emptyYears = 0;
     while (emptyYears < 2) {

@@ -31,8 +31,11 @@ import {
   setToken
 } from '../../slices/app.js';
 import { loadMetaSuccess } from '../../slices/meta.js';
-import { loadTransactions, loadHistory } from '../../slices/transactions.js';
-import HistoryStatus from './HistoryStatus.jsx';
+import {
+  loadTransactions,
+  loadOlderTransactions
+} from '../../slices/transactions.js';
+import LoadedTransactions from './LoadedTransactions.jsx';
 import {
   DATE_FIELD_FORMAT,
   TIMEZONE,
@@ -48,10 +51,10 @@ function App() {
     useAuth0();
   const dispatch = useDispatch();
   const [octokit, setOctokit] = useState();
-  const historyStarted = useRef(false);
-  const [showHistory, setShowHistory] = useState(false);
+  const olderStarted = useRef(false);
+  const [showLoaded, setShowLoaded] = useState(false);
   // undefined while loading, then the number of seconds it took
-  const [historySeconds, setHistorySeconds] = useState();
+  const [loadSeconds, setLoadSeconds] = useState();
   const lastRefreshed = useSelector((state) => state.app.lastRefreshed);
   const showCashflow = useSelector((state) => state.app.showCashflow);
   const appError = useSelector((state) => state.app.error);
@@ -78,14 +81,14 @@ function App() {
       const startMonday = start.startOf('week');
       const endMonday = now.startOf('week').plus({ weeks: 1 });
       await dispatch(loadTransactions({ start: startMonday, end: endMonday }));
-      // then load the rest of the history in the background (once),
-      // to enable searching through all of it
-      if (!historyStarted.current) {
-        historyStarted.current = true;
-        setShowHistory(true);
+      // then load older transactions in the background (once),
+      // to enable searching through all of them
+      if (!olderStarted.current) {
+        olderStarted.current = true;
+        setShowLoaded(true);
         const startedAt = performance.now();
-        await dispatch(loadHistory({ end: startMonday }));
-        setHistorySeconds(Math.round((performance.now() - startedAt) / 1000));
+        await dispatch(loadOlderTransactions({ end: startMonday }));
+        setLoadSeconds(Math.round((performance.now() - startedAt) / 1000));
       }
     },
     [dispatch]
@@ -187,7 +190,7 @@ function App() {
               <GlobalStats />
             </div>
             <div className="app-bottom">
-              {showHistory && <HistoryStatus seconds={historySeconds} />}
+              {showLoaded && <LoadedTransactions seconds={loadSeconds} />}
               {showCashflow ? <Cashflow /> : <Transactions />}
             </div>
             <Notification />
