@@ -13,6 +13,37 @@ export const loadTransactions = createAsyncThunk(
   }
 );
 
+function waitForIdle() {
+  return new Promise((resolve) => {
+    if (window.requestIdleCallback) {
+      requestIdleCallback(resolve, { timeout: 2000 });
+    } else {
+      setTimeout(resolve, 200);
+    }
+  });
+}
+
+// load older history in the background, one year at a time going back
+// from `end`, waiting for the browser to be idle before each year
+// (unless searching). Stop after 2 years in a row with no transactions.
+export const loadHistory = createAsyncThunk(
+  'transactions/loadHistory',
+  async ({ end }, { dispatch, getState }) => {
+    let emptyYears = 0;
+    while (emptyYears < 2) {
+      if (!getState().app.isSearch) {
+        await waitForIdle();
+      }
+      const start = end.minus({ years: 1 });
+      const { transactions } = await dispatch(
+        loadTransactions({ start, end, background: true })
+      ).unwrap();
+      emptyYears = transactions.length ? 0 : emptyYears + 1;
+      end = start;
+    }
+  }
+);
+
 const transactions = createSlice({
   name: 'transactions',
   initialState: {},
@@ -29,15 +60,7 @@ const transactions = createSlice({
     removeTransactionSuccess: (state, action) => {
       delete state[action.payload];
     },
-    removeTransactionFailure: () => {},
-    // a year of older history loaded in the background
-    historyYearLoaded: (state, action) => {
-      action.payload.forEach((transaction) => {
-        if (!state[transaction.id]) {
-          state[transaction.id] = transaction;
-        }
-      });
-    }
+    removeTransactionFailure: () => {}
   },
   extraReducers: (builder) => {
     builder.addCase(loadTransactions.fulfilled, (state, action) => {
@@ -60,7 +83,6 @@ export const {
   updateTransactionFailure,
   removingTransaction,
   removeTransactionSuccess,
-  removeTransactionFailure,
-  historyYearLoaded
+  removeTransactionFailure
 } = transactions.actions;
 export default transactions.reducer;

@@ -1,4 +1,10 @@
-import React, { useEffect, useState, useContext, useCallback } from 'react';
+import React, {
+  useEffect,
+  useState,
+  useContext,
+  useCallback,
+  useRef
+} from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth0 } from '@auth0/auth0-react';
 import { usePageVisibility } from 'react-page-visibility';
@@ -25,7 +31,8 @@ import {
   setToken
 } from '../../slices/app.js';
 import { loadMetaSuccess } from '../../slices/meta.js';
-import { loadTransactions } from '../../slices/transactions.js';
+import { loadTransactions, loadHistory } from '../../slices/transactions.js';
+import HistoryStatus from './HistoryStatus.jsx';
 import {
   DATE_FIELD_FORMAT,
   TIMEZONE,
@@ -33,7 +40,6 @@ import {
   LISTS_SCOPE
 } from '../../util/constants.js';
 import { getMeta, getUserMeta } from '../../util/api.js';
-import { loadHistory } from '../../util/history.js';
 import OctokitContext from '../../contexts/octokit.js';
 import BudgetContext from '../../contexts/budget.js';
 
@@ -42,7 +48,10 @@ function App() {
     useAuth0();
   const dispatch = useDispatch();
   const [octokit, setOctokit] = useState();
-  const [historyStatus, setHistoryStatus] = useState('');
+  const historyStarted = useRef(false);
+  const [showHistory, setShowHistory] = useState(false);
+  // undefined while loading, then the number of seconds it took
+  const [historySeconds, setHistorySeconds] = useState();
   const lastRefreshed = useSelector((state) => state.app.lastRefreshed);
   const showCashflow = useSelector((state) => state.app.showCashflow);
   const appError = useSelector((state) => state.app.error);
@@ -69,9 +78,15 @@ function App() {
       const startMonday = start.startOf('week');
       const endMonday = now.startOf('week').plus({ weeks: 1 });
       await dispatch(loadTransactions({ start: startMonday, end: endMonday }));
-      // then load the rest of the history in the background,
+      // then load the rest of the history in the background (once),
       // to enable searching through all of it
-      loadHistory(startMonday, setHistoryStatus);
+      if (!historyStarted.current) {
+        historyStarted.current = true;
+        setShowHistory(true);
+        const startedAt = performance.now();
+        await dispatch(loadHistory({ end: startMonday }));
+        setHistorySeconds(Math.round((performance.now() - startedAt) / 1000));
+      }
     },
     [dispatch]
   );
@@ -172,9 +187,7 @@ function App() {
               <GlobalStats />
             </div>
             <div className="app-bottom">
-              {historyStatus && (
-                <div className="history-status">{historyStatus}</div>
-              )}
+              {showHistory && <HistoryStatus seconds={historySeconds} />}
               {showCashflow ? <Cashflow /> : <Transactions />}
             </div>
             <Notification />

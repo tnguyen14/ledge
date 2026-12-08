@@ -82,10 +82,17 @@ const app = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(loadTransactions.pending, (state) => {
+      .addCase(loadTransactions.pending, (state, action) => {
+        // no spinner when loading older history in the background
+        if (action.meta.arg.background) {
+          return;
+        }
         state.isLoading = true;
       })
       .addCase(loadTransactions.fulfilled, (state, action) => {
+        if (action.meta.arg.background) {
+          return;
+        }
         (state.isLoading = false),
           (state.loadedTransactions = true),
           (state.notification = {
