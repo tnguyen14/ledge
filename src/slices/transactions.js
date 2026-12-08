@@ -38,7 +38,7 @@ export const loadAllTransactions = createAsyncThunk(
       }
       const start = end.minus({ years: 1 });
       const { transactions } = await dispatch(
-        loadTransactions({ start, end, background: true })
+        loadTransactions({ start, end })
       ).unwrap();
       yearsWithNoTransactions = transactions.length
         ? 0

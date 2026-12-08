@@ -86,12 +86,8 @@ const app = createSlice({
         state.isLoading = true;
       })
       .addCase(loadTransactions.fulfilled, (state, action) => {
-        state.isLoading = false;
-        // no notification for each year loaded in the background
-        if (action.meta.arg.background) {
-          return;
-        }
-        (state.loadedTransactions = true),
+        (state.isLoading = false),
+          (state.loadedTransactions = true),
           (state.notification = {
             title: 'App',
             content: `Finished loading transactions from ${action.payload.start.toLocaleString(
