@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 // temporary: show how many transactions are loaded, to gauge their size
-function LoadedTransactions({ seconds }) {
+function TransactionsLoadStats({ seconds }) {
   const transactions = useSelector((state) => state.transactions);
   const { count, oldest, kb } = useMemo(() => {
     const all = Object.values(transactions);
@@ -16,11 +16,11 @@ function LoadedTransactions({ seconds }) {
     };
   }, [transactions]);
   return (
-    <div className="loaded-transactions">
+    <div className="transactions-load-stats">
       Loaded {count} transactions back to {oldest.slice(0, 10)}, {kb} KB,{' '}
       {seconds === undefined ? 'loading...' : `loaded in ${seconds}s`}
     </div>
   );
 }
 
-export default LoadedTransactions;
+export default TransactionsLoadStats;

@@ -35,7 +35,7 @@ import {
   loadTransactions,
   loadAllTransactions
 } from '../../slices/transactions.js';
-import LoadedTransactions from './LoadedTransactions.jsx';
+import TransactionsLoadStats from './TransactionsLoadStats.jsx';
 import {
   DATE_FIELD_FORMAT,
   TIMEZONE,
@@ -200,7 +200,7 @@ function App() {
               <GlobalStats />
             </div>
             <div className="app-bottom">
-              {showLoaded && <LoadedTransactions seconds={loadSeconds} />}
+              {showLoaded && <TransactionsLoadStats seconds={loadSeconds} />}
               {showCashflow ? <Cashflow /> : <Transactions />}
             </div>
             <Notification />
