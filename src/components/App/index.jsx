@@ -85,11 +85,9 @@ function App() {
     [dispatch]
   );
 
-  // on page load, load all transactions in the background, a year at a time,
-  // to enable searching through all of them.
-  // on later reloads (when the tab becomes visible again more than
-  // an hour after the last refresh), only reload the past year
-  // to pick up new transactions
+  // load all transactions the first time, to enable searching through
+  // all of them. on later reloads (see shouldReload below),
+  // only reload the past year
   const loadAll = useCallback(async () => {
     if (allStarted.current) {
       return loadPastYears(1);
