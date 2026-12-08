@@ -82,19 +82,16 @@ const app = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(loadTransactions.pending, (state, action) => {
-        // no spinner when loading older transactions in the background
-        if (action.meta.arg.background) {
-          return;
-        }
+      .addCase(loadTransactions.pending, (state) => {
         state.isLoading = true;
       })
       .addCase(loadTransactions.fulfilled, (state, action) => {
+        state.isLoading = false;
+        // no notification for each year loaded in the background
         if (action.meta.arg.background) {
           return;
         }
-        (state.isLoading = false),
-          (state.loadedTransactions = true),
+        (state.loadedTransactions = true),
           (state.notification = {
             title: 'App',
             content: `Finished loading transactions from ${action.payload.start.toLocaleString(
