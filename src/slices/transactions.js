@@ -37,8 +37,6 @@ export const loadOlderTransactions = createAsyncThunk(
         await waitForIdle();
       }
       const start = end.minus({ years: 1 });
-      // unwrap() gives the thunk's return value directly,
-      // and throws if the request failed, which stops the loop
       const { transactions } = await dispatch(
         loadTransactions({ start, end, background: true })
       ).unwrap();
