@@ -42,6 +42,7 @@ function App() {
     useAuth0();
   const dispatch = useDispatch();
   const [octokit, setOctokit] = useState();
+  const [historyStatus, setHistoryStatus] = useState('');
   const lastRefreshed = useSelector((state) => state.app.lastRefreshed);
   const showCashflow = useSelector((state) => state.app.showCashflow);
   const appError = useSelector((state) => state.app.error);
@@ -70,7 +71,7 @@ function App() {
       await dispatch(loadTransactions({ start: startMonday, end: endMonday }));
       // then load the rest of the history in the background,
       // to enable searching through all of it
-      loadHistory(startMonday);
+      loadHistory(startMonday, setHistoryStatus);
     },
     [dispatch]
   );
@@ -171,6 +172,9 @@ function App() {
               <GlobalStats />
             </div>
             <div className="app-bottom">
+              {historyStatus && (
+                <div className="history-status">{historyStatus}</div>
+              )}
               {showCashflow ? <Cashflow /> : <Transactions />}
             </div>
             <Notification />

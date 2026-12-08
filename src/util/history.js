@@ -17,28 +17,44 @@ function waitForIdle() {
   });
 }
 
-function kb(bytes) {
-  return Math.round(bytes / 1024);
-}
-
 /**
  * Load older history in the background, one year at a time, going back from
  * `loadedFrom` (the start of what's already loaded), waiting for the browser
  * to be idle before each year (unless searching).
- * Logs size and timing per year and a summary to the console,
- * also available as `window.ledgeHistory`.
+ * Calls `onProgress` with a one-line summary of size and timing.
  */
-export async function loadHistory(loadedFrom) {
+export async function loadHistory(loadedFrom, onProgress) {
   if (started) {
     return;
   }
   started = true;
   const startedAt = performance.now();
-  const years = [];
-  window.ledgeHistory = { years };
-
+  let requestMs = 0;
   let end = loadedFrom;
   let emptyStreak = 0;
+
+  const report = (done) => {
+    const all = Object.values(store.getState().transactions);
+    const kb = Math.round(new Blob([JSON.stringify(all)]).size / 1024);
+    const oldest = all.reduce(
+      (min, tx) => (!min || tx.date < min ? tx.date : min),
+      ''
+    );
+    const seconds = Math.round((performance.now() - startedAt) / 1000);
+    onProgress(
+      `History: ${all.length} transactions back to ${oldest.slice(
+        0,
+        10
+      )}, ${kb} KB, ` +
+        (done
+          ? `loaded in ${seconds}s (${Math.round(
+              requestMs / 1000
+            )}s of requests)`
+          : 'loading...')
+    );
+  };
+
+  report(false);
   while (emptyStreak < STOP_AFTER_EMPTY_YEARS) {
     if (!store.getState().app.isSearch) {
       await waitForIdle();
@@ -46,41 +62,11 @@ export async function loadHistory(loadedFrom) {
     const start = end.minus({ years: 1 });
     const requestStart = performance.now();
     const transactions = await getTransactions(start, end);
-    const ms = Math.round(performance.now() - requestStart);
+    requestMs += performance.now() - requestStart;
     store.dispatch(historyYearLoaded(transactions));
-    // size of the transactions as held in memory (JSON),
-    // slightly larger than the API payload
-    const bytes = new Blob([JSON.stringify(transactions)]).size;
-    years.push({
-      from: start.toISODate(),
-      to: end.toISODate(),
-      count: transactions.length,
-      kb: kb(bytes),
-      bytesPerItem: transactions.length
-        ? Math.round(bytes / transactions.length)
-        : 0,
-      ms
-    });
     emptyStreak = transactions.length ? 0 : emptyStreak + 1;
     end = start;
+    report(false);
   }
-
-  const all = Object.values(store.getState().transactions);
-  const summary = {
-    transactions: all.length,
-    kb: kb(new Blob([JSON.stringify(all)]).size),
-    oldest: all.reduce(
-      (oldest, tx) => (!oldest || tx.date < oldest ? tx.date : oldest),
-      null
-    ),
-    backgroundSeconds: Math.round((performance.now() - startedAt) / 1000),
-    requestSeconds: Math.round(years.reduce((sum, y) => sum + y.ms, 0) / 1000),
-    // Chrome only
-    jsHeapMb: performance.memory
-      ? Math.round(performance.memory.usedJSHeapSize / 1024 / 1024)
-      : 'n/a'
-  };
-  window.ledgeHistory.summary = summary;
-  console.table(years);
-  console.table(summary);
+  report(true);
 }
