@@ -29,16 +29,22 @@ function waitForIdle() {
 export const loadOlderTransactions = createAsyncThunk(
   'transactions/loadOlderTransactions',
   async ({ end }, { dispatch, getState }) => {
-    let emptyYears = 0;
-    while (emptyYears < 2) {
+    // number of years in a row that had no transactions.
+    // when it reaches 2, assume we've gone past the first transaction
+    let consecutiveEmptyYears = 0;
+    while (consecutiveEmptyYears < 2) {
       if (!getState().app.isSearch) {
         await waitForIdle();
       }
       const start = end.minus({ years: 1 });
+      // unwrap() gives the thunk's return value directly,
+      // and throws if the request failed, which stops the loop
       const { transactions } = await dispatch(
         loadTransactions({ start, end, background: true })
       ).unwrap();
-      emptyYears = transactions.length ? 0 : emptyYears + 1;
+      consecutiveEmptyYears = transactions.length
+        ? 0
+        : consecutiveEmptyYears + 1;
       end = start;
     }
   }
