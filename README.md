@@ -42,17 +42,6 @@ export env=dev # or env=prod
 ./bin/find_transactions.js --category "dineout" | jq 'length'
 ```
 
-### Measure full history size
-
-Estimate how much data loading the full transaction history would take
-(count, raw and gzipped JSON size per year):
-
-```sh
-export env=prod
-./bin/measure_history_size.js
-./bin/measure_history_size.js --json | jq '.total'
-```
-
 ### Update transaction with lookup
 
 ```sh
