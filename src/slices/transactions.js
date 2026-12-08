@@ -25,26 +25,21 @@ function waitForIdle() {
 
 // load all transactions in the background, one year at a time going back
 // from `end`, waiting for the browser to be idle before each year
-// (unless searching). Stop after 2 years in a row with no transactions.
+// (unless searching). Stop at the first year with no transactions.
 export const loadAllTransactions = createAsyncThunk(
   'transactions/loadAllTransactions',
   async ({ end }, { dispatch, getState }) => {
-    // number of years in a row that had no transactions.
-    // when it reaches 2, assume we've gone past the first transaction
-    let yearsWithNoTransactions = 0;
-    while (yearsWithNoTransactions < 2) {
+    let transactions;
+    do {
       if (!getState().app.isSearch) {
         await waitForIdle();
       }
       const start = end.minus({ years: 1 });
-      const { transactions } = await dispatch(
+      ({ transactions } = await dispatch(
         loadTransactions({ start, end })
-      ).unwrap();
-      yearsWithNoTransactions = transactions.length
-        ? 0
-        : yearsWithNoTransactions + 1;
+      ).unwrap());
       end = start;
-    }
+    } while (transactions.length);
   }
 );
 
