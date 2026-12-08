@@ -33,6 +33,7 @@ import {
   LISTS_SCOPE
 } from '../../util/constants.js';
 import { getMeta, getUserMeta } from '../../util/api.js';
+import { loadHistory } from '../../util/history.js';
 import OctokitContext from '../../contexts/octokit.js';
 import BudgetContext from '../../contexts/budget.js';
 
@@ -67,6 +68,9 @@ function App() {
       const startMonday = start.startOf('week');
       const endMonday = now.startOf('week').plus({ weeks: 1 });
       await dispatch(loadTransactions({ start: startMonday, end: endMonday }));
+      // then load the rest of the history in the background,
+      // to enable searching through all of it
+      loadHistory(startMonday);
     },
     [dispatch]
   );

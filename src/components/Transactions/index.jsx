@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import Spinner from 'react-bootstrap/Spinner';
 import Week from './Week.jsx';
 import SearchResult from './SearchResult.jsx';
+import HistoryStatus from './HistoryStatus.jsx';
 import DeleteDialog from '../DeleteDialog/index.jsx';
 import { getPastWeeksIds } from '../../selectors/week.js';
 
@@ -20,6 +21,7 @@ function Weeks() {
       <div className="transactions-loading">
         {isLoading && <Spinner animation="border" variant="success" />}
       </div>
+      <HistoryStatus />
       {isSearch ? (
         <SearchResult />
       ) : (
