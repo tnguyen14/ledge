@@ -33,7 +33,7 @@ import {
 import { loadMetaSuccess } from '../../slices/meta.js';
 import {
   loadTransactions,
-  loadOlderTransactions
+  loadAllTransactions
 } from '../../slices/transactions.js';
 import LoadedTransactions from './LoadedTransactions.jsx';
 import {
@@ -51,7 +51,7 @@ function App() {
     useAuth0();
   const dispatch = useDispatch();
   const [octokit, setOctokit] = useState();
-  const olderStarted = useRef(false);
+  const allStarted = useRef(false);
   const [showLoaded, setShowLoaded] = useState(false);
   // undefined while loading, then the number of seconds it took
   const [loadSeconds, setLoadSeconds] = useState();
@@ -81,18 +81,27 @@ function App() {
       const startMonday = start.startOf('week');
       const endMonday = now.startOf('week').plus({ weeks: 1 });
       await dispatch(loadTransactions({ start: startMonday, end: endMonday }));
-      // then load older transactions in the background (once),
-      // to enable searching through all of them
-      if (!olderStarted.current) {
-        olderStarted.current = true;
-        setShowLoaded(true);
-        const startedAt = performance.now();
-        await dispatch(loadOlderTransactions({ end: startMonday }));
-        setLoadSeconds(Math.round((performance.now() - startedAt) / 1000));
-      }
     },
     [dispatch]
   );
+
+  // the first time, load all transactions in the background, a year at a time,
+  // to enable searching through all of them.
+  // after that, only refresh the past year
+  const loadAll = useCallback(async () => {
+    if (allStarted.current) {
+      return loadPastYears(1);
+    }
+    allStarted.current = true;
+    setShowLoaded(true);
+    const startedAt = performance.now();
+    const endMonday = DateTime.now()
+      .setZone(TIMEZONE)
+      .startOf('week')
+      .plus({ weeks: 1 });
+    await dispatch(loadAllTransactions({ end: endMonday }));
+    setLoadSeconds(Math.round((performance.now() - startedAt) / 1000));
+  }, [dispatch, loadPastYears]);
 
   useEffect(() => {
     if (!octokit) {
@@ -138,10 +147,10 @@ function App() {
           dispatch(refreshApp());
           if (window.requestIdleCallback) {
             requestIdleCallback(() => {
-              dispatch(loadPastYears.bind(null, 1));
+              loadAll();
             });
           } else {
-            dispatch(loadPastYears.bind(null, 1));
+            loadAll();
           }
         } catch (e) {
           console.error(e);
