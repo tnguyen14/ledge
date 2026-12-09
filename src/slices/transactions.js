@@ -28,13 +28,25 @@ function waitForIdle() {
 // once the browser is idle
 export const loadAllTransactions = createAsyncThunk(
   'transactions/loadAllTransactions',
-  async ({ end }, { dispatch }) => {
+  async ({ end }, { dispatch, getState }) => {
+    const startedAt = performance.now();
     const start = end.minus({ years: 1 });
     await dispatch(loadTransactions({ start, end })).unwrap();
     await waitForIdle();
     await dispatch(
       loadTransactions({ start: DateTime.fromMillis(0), end: start })
     ).unwrap();
+    const all = Object.values(getState().transactions);
+    const stats = {
+      count: all.length,
+      oldest: all.reduce(
+        (min, tx) => (!min || tx.date < min ? tx.date : min),
+        ''
+      ),
+      seconds: Math.round((performance.now() - startedAt) / 1000)
+    };
+    console.log('Loaded all transactions', stats);
+    return stats;
   }
 );
 

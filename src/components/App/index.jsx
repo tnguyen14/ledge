@@ -35,7 +35,6 @@ import {
   loadTransactions,
   loadAllTransactions
 } from '../../slices/transactions.js';
-import TransactionsLoadStats from './TransactionsLoadStats.jsx';
 import {
   DATE_FIELD_FORMAT,
   TIMEZONE,
@@ -52,9 +51,6 @@ function App() {
   const dispatch = useDispatch();
   const [octokit, setOctokit] = useState();
   const allStarted = useRef(false);
-  const [showLoaded, setShowLoaded] = useState(false);
-  // undefined while loading, then the number of seconds it took
-  const [loadSeconds, setLoadSeconds] = useState();
   const lastRefreshed = useSelector((state) => state.app.lastRefreshed);
   const showCashflow = useSelector((state) => state.app.showCashflow);
   const appError = useSelector((state) => state.app.error);
@@ -92,14 +88,11 @@ function App() {
       return loadPastYears(1);
     }
     allStarted.current = true;
-    setShowLoaded(true);
-    const startedAt = performance.now();
     const endMonday = DateTime.now()
       .setZone(TIMEZONE)
       .startOf('week')
       .plus({ weeks: 1 });
     await dispatch(loadAllTransactions({ end: endMonday }));
-    setLoadSeconds(Math.round((performance.now() - startedAt) / 1000));
   }, [dispatch, loadPastYears]);
 
   useEffect(() => {
@@ -198,7 +191,6 @@ function App() {
               <GlobalStats />
             </div>
             <div className="app-bottom">
-              {showLoaded && <TransactionsLoadStats seconds={loadSeconds} />}
               {showCashflow ? <Cashflow /> : <Transactions />}
             </div>
             <Notification />
