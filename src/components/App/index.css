@@ -57,3 +57,9 @@
     font-weight: bold;
   }
 }
+
+.transactions-load-stats {
+  font-size: 0.8rem;
+  color: var(--color-grey);
+  text-align: center;
+}

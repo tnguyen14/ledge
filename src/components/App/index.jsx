@@ -1,4 +1,10 @@
-import React, { useEffect, useState, useContext, useCallback } from 'react';
+import React, {
+  useEffect,
+  useState,
+  useContext,
+  useCallback,
+  useRef
+} from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth0 } from '@auth0/auth0-react';
 import { usePageVisibility } from 'react-page-visibility';
@@ -25,7 +31,11 @@ import {
   setToken
 } from '../../slices/app.js';
 import { loadMetaSuccess } from '../../slices/meta.js';
-import { loadTransactions } from '../../slices/transactions.js';
+import {
+  loadTransactions,
+  loadAllTransactions
+} from '../../slices/transactions.js';
+import TransactionsLoadStats from './TransactionsLoadStats.jsx';
 import {
   DATE_FIELD_FORMAT,
   TIMEZONE,
@@ -41,6 +51,10 @@ function App() {
     useAuth0();
   const dispatch = useDispatch();
   const [octokit, setOctokit] = useState();
+  const allStarted = useRef(false);
+  const [showLoaded, setShowLoaded] = useState(false);
+  // undefined while loading, then the number of seconds it took
+  const [loadSeconds, setLoadSeconds] = useState();
   const lastRefreshed = useSelector((state) => state.app.lastRefreshed);
   const showCashflow = useSelector((state) => state.app.showCashflow);
   const appError = useSelector((state) => state.app.error);
@@ -70,6 +84,23 @@ function App() {
     },
     [dispatch]
   );
+
+  // load all transactions the first time.
+  // on later reloads (see shouldReload below), only reload the past year
+  const loadAll = useCallback(async () => {
+    if (allStarted.current) {
+      return loadPastYears(1);
+    }
+    allStarted.current = true;
+    setShowLoaded(true);
+    const startedAt = performance.now();
+    const endMonday = DateTime.now()
+      .setZone(TIMEZONE)
+      .startOf('week')
+      .plus({ weeks: 1 });
+    await dispatch(loadAllTransactions({ end: endMonday }));
+    setLoadSeconds(Math.round((performance.now() - startedAt) / 1000));
+  }, [dispatch, loadPastYears]);
 
   useEffect(() => {
     if (!octokit) {
@@ -115,10 +146,10 @@ function App() {
           dispatch(refreshApp());
           if (window.requestIdleCallback) {
             requestIdleCallback(() => {
-              dispatch(loadPastYears.bind(null, 1));
+              loadAll();
             });
           } else {
-            dispatch(loadPastYears.bind(null, 1));
+            loadAll();
           }
         } catch (e) {
           console.error(e);
@@ -167,6 +198,7 @@ function App() {
               <GlobalStats />
             </div>
             <div className="app-bottom">
+              {showLoaded && <TransactionsLoadStats seconds={loadSeconds} />}
               {showCashflow ? <Cashflow /> : <Transactions />}
             </div>
             <Notification />
