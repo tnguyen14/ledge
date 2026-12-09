@@ -24,16 +24,14 @@ function waitForIdle() {
 }
 
 // load all transactions in the background, one year at a time going back
-// from `end`, waiting for the browser to be idle before each year
-// (unless searching). Stop at the first year with no transactions.
+// from `end`, waiting for the browser to be idle before each year.
+// Stop at the first year with no transactions.
 export const loadAllTransactions = createAsyncThunk(
   'transactions/loadAllTransactions',
-  async ({ end }, { dispatch, getState }) => {
+  async ({ end }, { dispatch }) => {
     let transactions;
     do {
-      if (!getState().app.isSearch) {
-        await waitForIdle();
-      }
+      await waitForIdle();
       const start = end.minus({ years: 1 });
       ({ transactions } = await dispatch(
         loadTransactions({ start, end })
