@@ -3,6 +3,7 @@ import { DateTime } from 'https://esm.sh/luxon@3';
 
 import {
   loadTransactions,
+  loadAllTransactions,
   removingTransaction,
   removeTransactionSuccess
 } from './transactions.js';
@@ -95,6 +96,17 @@ const app = createSlice({
             )} to ${action.payload.end.toLocaleString(DateTime.DATETIME_FULL)}`,
             autohide: 3000
           });
+      })
+      .addCase(loadAllTransactions.fulfilled, (state, action) => {
+        const { count, oldest, seconds } = action.payload;
+        state.notification = {
+          title: 'App',
+          content: `Loaded ${count} transactions back to ${oldest.slice(
+            0,
+            10
+          )} in ${seconds}s`,
+          autohide: 5000
+        };
       })
       .addCase(removingTransaction, (state) => {
         state.waitingTransactionRemoval = true;
