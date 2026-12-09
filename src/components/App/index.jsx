@@ -85,9 +85,8 @@ function App() {
     [dispatch]
   );
 
-  // load all transactions the first time, to enable searching through
-  // all of them. on later reloads (see shouldReload below),
-  // only reload the past year
+  // load all transactions the first time.
+  // on later reloads (see shouldReload below), only reload the past year
   const loadAll = useCallback(async () => {
     if (allStarted.current) {
       return loadPastYears(1);
