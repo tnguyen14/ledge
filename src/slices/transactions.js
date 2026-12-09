@@ -1,4 +1,5 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { DateTime } from 'https://esm.sh/luxon@3';
 import { getTransactions } from '../util/api.js';
 
 export const loadTransactions = createAsyncThunk(
@@ -23,21 +24,17 @@ function waitForIdle() {
   });
 }
 
-// load all transactions in the background, one year at a time going back
-// from `end`, waiting for the browser to be idle before each year.
-// Stop at the first year with no transactions.
+// load the past year first, then everything older in one request
+// once the browser is idle
 export const loadAllTransactions = createAsyncThunk(
   'transactions/loadAllTransactions',
   async ({ end }, { dispatch }) => {
-    let transactions;
-    do {
-      await waitForIdle();
-      const start = end.minus({ years: 1 });
-      ({ transactions } = await dispatch(
-        loadTransactions({ start, end })
-      ).unwrap());
-      end = start;
-    } while (transactions.length);
+    const start = end.minus({ years: 1 });
+    await dispatch(loadTransactions({ start, end })).unwrap();
+    await waitForIdle();
+    await dispatch(
+      loadTransactions({ start: DateTime.fromMillis(0), end: start })
+    ).unwrap();
   }
 );
 
