@@ -37,7 +37,7 @@ export const loadAllTransactions = createAsyncThunk(
       loadTransactions({ start: DateTime.fromMillis(0), end: start })
     ).unwrap();
     const all = Object.values(getState().transactions);
-    return {
+    const stats = {
       count: all.length,
       oldest: all.reduce(
         (min, tx) => (!min || tx.date < min ? tx.date : min),
@@ -45,6 +45,8 @@ export const loadAllTransactions = createAsyncThunk(
       ),
       seconds: Math.round((performance.now() - startedAt) / 1000)
     };
+    console.log('Loaded all transactions', stats);
+    return stats;
   }
 );
 
